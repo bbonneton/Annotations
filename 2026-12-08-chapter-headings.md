@@ -8,50 +8,70 @@ The annotations field does not show which part, chapter or section of the book a
 
 ### Behaviour
 
-An option, off by default, adds table-of-contents headings between the annotations, for all readers. Up to three levels have their own style; deeper levels use the level 3 style. A heading appears once, where its level changes:
+On request, per book, the whole table of contents of the book is written in the annotations field and the annotations are placed under their entries, for all readers. Every entry appears, including those without annotations:
 
 ```
 Part One
   Chapter 1
     annotation
     annotation
+    Section 1.1
     Section 1.2
       annotation
   Chapter 2
+Part Two
+  Chapter 3
     annotation
 ```
 
-Chapters are looked up when annotations are imported for a book, for the new annotations and for those already stored for that book that have none. Re-rendering (appearance change, change of destination field) never reads the book.
+Up to three levels have their own style; deeper levels use the level 3 style.
+
+### Import Annotations dialog
+
+- A "Chapters" column with one checkbox per book, unchecked every time the dialog opens. It is added after the existing columns, so that the saved sort column stays valid.
+- A button between "Hide match status" and "Preview", labelled "All book chapters", then "No book chapters" once clicked. It checks or unchecks every "Chapters" box, as "Select all" / "Deselect all" does for the import boxes.
+- The choice is passed on with each selected book (`BookStruct.chapters`). It has no effect on a book not selected for import.
+- "Preview" shows the annotations without headings: it does not read the book.
+- `help/import_annotations.html` describes the column and the button.
+
+The book is read when its box is checked, **or when its field already has headings**. In the second case an unchecked box keeps the headings and still places the new annotations. An import never removes headings.
+
+Re-rendering (appearance change, change of destination field) never reads the book.
 
 ### Settings, in "Modify appearance"
 
-- A checkbox "Add chapter headings" (`appearance_chapters_checkbox`) in Options.
 - Three rows, "Heading level 1", "2" and "3", in the elements table, after Timestamp, Text and Note. Their order is fixed: the move buttons do not apply to them, and other rows cannot move below them.
 - Saved `appearance_css` settings that lack these rows get the defaults:
   - level 1: `font-size:120%; font-weight:bold; margin:0.5em 0;`
   - level 2: `font-size:110%; font-weight:bold; margin:0.5em 0;`
   - level 3: `font-weight:bold; font-style:italic; margin:0.5em 0;`
-- The preview samples get chapters, so headings show when the checkbox is on.
-- The checkbox is added to `appearance_settings` in `config.py`, so that Cancel restores it and a change offers to update existing annotations.
+- The preview samples get a small table of contents, with one empty chapter.
+
+There is no option here to turn headings on or off.
 
 ### Storage and rendering
 
-- Each annotation `div` keeps its chapter path in a `chapters` attribute: a JSON list of titles, outermost first. The field stays the only place where it is stored.
-- `chapters` is added to `Annotation.all_fields` and `AnnotationStruct`, and read back by `capture_content()`.
-- Headings are `<div class="annotation_heading">` siblings of the annotation `div`s. They are never read back: they are removed and rebuilt from the attributes.
-- One function builds them, used by `Annotations.to_HTML()` and `sort_merged_annotations()`.
-- An annotation without `chapters` neither opens nor closes a heading.
+The field stays the only place where this is stored.
+
+- `div.user_annotations` has a `toc` attribute: a JSON list of `[level, title]`, in book order.
+- Each annotation `div` has a `chapter` attribute: its index in that list.
+- Both are carried through merging, sorting, re-rendering and moving to another field: `Annotation`, `Annotations`, `AnnotationStruct`, `capture_content()`.
+- Headings are `<div class="annotation_heading">` siblings of the annotation `div`s. They are never read back: they are removed and rebuilt from `toc`.
+- One function builds the result, used by `Annotations.to_HTML()` and `sort_merged_annotations()`: headings in table-of-contents order, and under each one its annotations sorted by `location_sort`.
+- An annotation without `chapter` follows the annotation before it in location order, or comes before the first heading if there is none.
 - With the horizontal rule option on, no rule is added where a heading already separates two annotations.
 - Chapters do not enter the annotation hash, so merging and duplicate detection are unchanged.
-- With the checkbox off, no heading is written but the attributes are kept.
+- Fields without `toc` are rendered as before.
 
 ### Looking up chapters
 
-New module `chapters.py`, called from `action.py:add_annotations_to_calibre()` on the merged result, only when the checkbox is on. The review dialog's preview does not look up chapters.
+New module `chapters.py`, called from `action.py:add_annotations_to_calibre()` on the merged result.
 
-**Book.** Take one format from the library: EPUB, KEPUB or AZW3, read with calibre's `polish` container and table of contents. Otherwise convert another format (MOBI first, PDF last) to a temporary EPUB. If there is no usable format, the file is DRM-protected, conversion fails or there is no table of contents, the annotations are written without chapters and the reason is logged. An error here must never stop the import.
+**Book.** Take one format from the library: EPUB, KEPUB or AZW3, read with calibre's `polish` container and table of contents. Otherwise convert another format (MOBI first, PDF last) to a temporary EPUB. If there is no usable format, the file is DRM-protected, conversion fails or there is no table of contents, the reason is logged and the import continues: headings already stored are kept, and no new chapter is assigned. An error here must never stop the import.
 
-**Matching**, for the annotations of the book sorted by `location_sort`:
+When the book is read, `toc` is replaced and **all** annotations of the book are matched again, older ones included.
+
+**Matching**, for the annotations sorted by `location_sort`:
 
 1. Search the highlighted text, ignoring case and differences in spaces, apostrophes, quotes and soft hyphens. Texts found exactly once are anchors.
 2. A text found several times takes the occurrence lying between the neighbouring anchors.
@@ -63,15 +83,16 @@ New module `chapters.py`, called from `action.py:add_annotations_to_calibre()` o
 
 - Estimated chapters can be wrong near a chapter boundary.
 - Conversion makes imports noticeably slower. PDF conversions will often have no table of contents.
-- Turning the option on does not add headings to a book until annotations are imported for it again.
-- A chapter once stored is not searched again, even if the library book changes.
+- The plugin offers no way to remove the headings of a book once written.
+- The whole table of contents can be long compared with a few annotations.
 
 ### Alternatives set aside
 
 - Chapter names from the device: only Kobo provides them.
 - A table mapping each reader's location to the book: the values depend on the file on the device and on the reader's layout.
-- Looking up all stored annotations when the option is turned on: not wanted, only books being imported are read.
-- A single heading line with the full path, or the closest chapter only.
+- A global option in "Modify appearance": the choice is per book.
+- Headings only for chapters that have annotations.
+- Removing headings, or placing new annotations by location only, when the box is unchecked.
 
 ### Scope
 
@@ -80,14 +101,15 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
 ## Verification
 
 - Built-in tests in `chapters.py` for matching and heading construction, runnable without calibre.
-- In calibre, with the option on:
-  - import for a book with nested contents, and check the headings and their styles;
-  - import again, and check that nothing is duplicated;
-  - import for a book that already had annotations without chapters;
+- In calibre:
+  - the "Chapters" column starts unchecked, and the new button checks and unchecks every box;
+  - import with the box checked for a book with nested contents: every entry is there, with its style, and the annotations are in place;
+  - import again with the box unchecked: headings are kept, nothing is duplicated, new annotations are placed;
+  - check the box for a book that already had annotations without headings;
   - try an AZW3-only book, a MOBI-only book and a book with no table of contents;
   - change the heading CSS and update existing annotations;
-  - turn the option off and update, then on and update again.
-- With the option off, the output is the same as before.
+  - move annotations to another field.
+- For a book never imported with the box checked, the output is the same as before.
 
 ## Status
 
