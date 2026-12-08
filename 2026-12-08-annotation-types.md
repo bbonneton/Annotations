@@ -64,4 +64,4 @@ In calibre, on the devices available among Kindle, Tolino and Kobo:
 
 ## Status
 
-Agreed on 2026-12-08, to be implemented on `feature/annotation-types`. No code written.
+Agreed on 2026-12-08. Implemented on `feature/annotation-types`. Tested on a Kindle by the user, all good; not tried on a Tolino or Kobo device.
