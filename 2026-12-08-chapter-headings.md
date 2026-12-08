@@ -70,8 +70,10 @@ New module `chapters.py`, called from `action.py:add_annotations_to_calibre()` o
 **Book.** Take one format from the library, in this order of preference:
 
 1. EPUB, KEPUB or AZW3, read with calibre's `polish` container and table of contents.
-2. MOBI, unpacked with calibre's MOBI reader, without conversion. If unpacking fails, convert it as below. To be confirmed on real files before relying on it.
+2. MOBI, unpacked with calibre's MOBI reader, without conversion. If unpacking fails, or the file holds KF8 content, convert it as below. Checked on MOBI files made by calibre; still to be confirmed on others.
 3. Any other format except PDF, converted to a temporary EPUB.
+
+A table of contents made of a single "Start" entry, which calibre's conversion adds to a book without contents, counts as none.
 
 PDF is never read or converted. If there is no usable format, the file is DRM-protected, reading or conversion fails or there is no table of contents, the reason is logged and the import continues: headings already stored are kept, and no new chapter is assigned. An error here must never stop the import.
 
@@ -122,4 +124,6 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
 
 ## Status
 
-Agreed on 2026-12-08, to be implemented on `feature/chapter-headings`. No code written.
+Agreed on 2026-12-08. Implemented on `feature/chapter-headings`, not yet committed.
+
+Checked with calibre 9.20 by script, on generated books: built-in tests; EPUB, KEPUB, AZW3, both MOBI kinds, FB2, PDF and no table of contents; import into Comments and a custom column; re-rendering; the new column, button and heading rows. Not tried: a real import from a device in the calibre window, books from other sources, DRM, moving to another field through the settings.
