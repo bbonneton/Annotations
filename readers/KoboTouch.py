@@ -18,7 +18,8 @@ except ImportError as e:
     from urllib import quote
 
 from calibre_plugins.annotations.reader_app_support import USBReader
-from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct)
+from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct,
+    get_annotation_types_to_exclude)
 
 
 # Change the class name to <app_name>ReaderApp, e.g. 'KindleReaderApp'
@@ -70,6 +71,13 @@ class KoboFetchingApp(USBReader):
         self.create_annotations_table(annotations_db)
 
         self._fetch_annotations()
+
+        # Leave out the annotation types the user doesn't want
+        excluded = get_annotation_types_to_exclude()
+        self.active_annotations = dict((annotation_id, annotation)
+            for annotation_id, annotation in self.active_annotations.items()
+            if kobo_annotation_type(annotation) not in excluded)
+
         # Initialize the progress bar
         self.opts.pb.set_label("Getting highlights from %s" % self.app_name)
         self.opts.pb.set_value(0)
@@ -565,6 +573,17 @@ class KoboTouchExtendedFetchingApp(KoboTouchFetchingApp):
     # is 'Kindle 2/3/4/Touch/PaperWhite Device Interface',
     # so app_name would be the first word, 'Kindle'
     app_name = 'KoboTouchExtended'
+
+
+def kobo_annotation_type(annotation):
+    """
+    A note keeps its highlighted text, so it is only a note
+    """
+    if annotation.get('note_text'):
+        return 'note'
+    if annotation.get('highlight_text'):
+        return 'highlight'
+    return 'bookmark'
 
 
 def convert_kobo_date(kobo_date):

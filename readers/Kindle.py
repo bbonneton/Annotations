@@ -15,7 +15,8 @@ from time import localtime, mktime
 from calibre.utils.date import parse_date
 
 from calibre_plugins.annotations.reader_app_support import USBReader
-from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct)
+from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct,
+    get_annotation_types_to_exclude)
 
 KINDLE_FORMATS = [u'azw', u'azw1', u'azw3', u'kfx', u'mobi', u'pdf']
 KINDLE_TEMPLATES = ['*.azw', '*.azw3', '*.kfx', '*.mobi', '*.pobi', '*.pdf']
@@ -69,6 +70,13 @@ class KindleReaderApp(USBReader):
 
         # Parse MyClippings.txt for entries matching installed_books
         self._parse_my_clippings()
+
+        # Leave out the annotation types the user doesn't want. Done after parsing,
+        # so that the offsets given to identical timestamps don't depend on it
+        excluded = get_annotation_types_to_exclude()
+        self.active_annotations = dict((timestamp, annotation)
+            for timestamp, annotation in self.active_annotations.items()
+            if annotation['kind'] not in excluded)
 
         # Initialize the progress bar
         self.opts.pb.set_label("Getting highlights from %s" % self.app_name)
@@ -396,6 +404,7 @@ class KindleReaderApp(USBReader):
             self.active_annotations[timestamp] = {
                 'annotation_id': timestamp,
                 'book_id': book_id,
+                'kind': anno.kind,
                 'highlight_color': 'Gray',
                 'location': anno.begin if anno.begin is not None else 'Unknown',
                 'location_sort': "%06d" % anno.begin if anno.begin is not None else "000000"

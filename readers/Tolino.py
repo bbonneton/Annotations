@@ -15,7 +15,8 @@ from time import localtime, mktime
 from calibre.utils.date import parse_date
 
 from calibre_plugins.annotations.reader_app_support import USBReader
-from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct)
+from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct,
+    get_annotation_types_to_exclude)
 
 TOLINO_FORMATS = [u'epub', u'pdf', u'txt']
 TOLINO_TEMPLATES = ['*.epub', '*.pdf', '*.txt']
@@ -69,6 +70,13 @@ class TolinoReaderApp(USBReader):
 
         # Parse MyClippings.txt for entries matching installed_books
         self._parse_tolino_notes()
+
+        # Leave out the annotation types the user doesn't want. Done after parsing,
+        # so that the offsets given to identical timestamps don't depend on it
+        excluded = get_annotation_types_to_exclude()
+        self.active_annotations = dict((timestamp, annotation)
+            for timestamp, annotation in self.active_annotations.items()
+            if annotation['kind'] not in excluded)
 
         # Initialize the progress bar
         self.opts.pb.set_label("Getting highlights from %s" % self.app_name)
@@ -343,6 +351,7 @@ class TolinoReaderApp(USBReader):
             self.active_annotations[timestamp] = {
                 'annotation_id': timestamp,
                 'book_id': book_id,
+                'kind': anno.kind,
                 'highlight_color': 'Gray',
                 'location': _("Page: {0}").format(anno.page_str) if anno.page_str is not None else 'Unknown',
                 'location_sort': "%06d" % anno.page if anno.page is not None else "000000",

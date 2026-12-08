@@ -884,6 +884,19 @@ def get_selected_book_mi(opts, msg=None, det_msg=None):
         return None
 
 
+# Annotation types which can be left out when fetching, as named by the parsers
+ANNOTATION_TYPES = ('highlight', 'note', 'bookmark')
+
+
+def get_annotation_types_to_exclude():
+    '''
+    Annotation types the user chose not to import
+    '''
+    from calibre_plugins.annotations.config import plugin_prefs
+    selected = plugin_prefs.get('annotation_types_import', ANNOTATION_TYPES)
+    return set(ANNOTATION_TYPES) - set(selected)
+
+
 def inventory_controls(ui, dump_controls=False):
     '''
      Build an inventory of stateful controls

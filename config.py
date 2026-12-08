@@ -44,9 +44,9 @@ from calibre.utils.logging import Log
 
 from calibre_plugins.annotations.action import LIBIMOBILEDEVICE_AVAILABLE
 from calibre_plugins.annotations.appearance import AnnotationsAppearance
-from calibre_plugins.annotations.common_utils import (Logger, Struct,
-    existing_annotations, get_cc_mapping, get_icon, inventory_controls,
-    move_annotations, restore_state, save_state, set_cc_mapping)
+from calibre_plugins.annotations.common_utils import (ANNOTATION_TYPES, Logger, Struct,
+    existing_annotations, get_annotation_types_to_exclude, get_cc_mapping, get_icon,
+    inventory_controls, move_annotations, restore_state, save_state, set_cc_mapping)
 
 try:
     debug_print("Annotations::config.py - loading translations")
@@ -74,7 +74,10 @@ dialog_resources_path = os.path.join(config_dir, 'plugins', 'annotations_resourc
 class ConfigWidget(QWidget, Logger):
     # Manually managed controls when saving/restoring
     EXCLUDED_CONTROLS = [
-        'cfg_annotations_destination_comboBox'
+        'cfg_annotations_destination_comboBox',
+        'cfg_import_highlight_checkbox',
+        'cfg_import_note_checkbox',
+        'cfg_import_bookmark_checkbox'
         ]
 
     #LOCATION_TEMPLATE = "{cls}:{func}({arg1}) {arg2}"
@@ -166,6 +169,21 @@ class ConfigWidget(QWidget, Logger):
 
         current_row += 1
 
+        # ~~~~~~~~ Add the annotation types to import ~~~~~~~~
+        self.cfg_import_label = QLabel('<b>{0}</b>'.format(_('Import')))
+        self.cfg_annotation_options_qgl.addWidget(self.cfg_import_label, current_row, 0)
+        current_row += 1
+
+        type_labels = {'highlight': _('Highlights'), 'note': _('Notes'), 'bookmark': _('Bookmarks')}
+        for annotation_type in ANNOTATION_TYPES:
+            name = 'cfg_import_%s_checkbox' % annotation_type
+            checkbox = QCheckBox(type_labels[annotation_type])
+            checkbox.setObjectName(name)
+            checkbox.setToolTip(_('Applies to Kindle, Tolino and Kobo'))
+            setattr(self, name, checkbox)
+            self.cfg_annotation_options_qgl.addWidget(checkbox, current_row, 0)
+            current_row += 1
+
         # ~~~~~~~~ Add a horizontal line ~~~~~~~~
         self.cfg_appearance_hl = QFrame(self)
         self.cfg_appearance_hl.setGeometry(QRect(0, 0, 1, 3))
@@ -210,6 +228,7 @@ class ConfigWidget(QWidget, Logger):
         self.controls = inventory_controls(self, dump_controls=False)
         restore_state(self)
         self.populate_annotations()
+        self.populate_annotation_types()
 
         # Hook changes to annotations_destination_combobox
 #        self.connect(self.cfg_annotations_destination_comboBox,
@@ -494,6 +513,30 @@ class ConfigWidget(QWidget, Logger):
         ci = self.cfg_annotations_destination_comboBox.findText(target)
         self.cfg_annotations_destination_comboBox.setCurrentIndex(ci)
 
+    def annotation_type_checkboxes(self):
+        return [(t, getattr(self, 'cfg_import_%s_checkbox' % t)) for t in ANNOTATION_TYPES]
+
+    def annotation_type_toggled(self, state=None):
+        '''
+        Disable the only ticked box, so that at least one type is imported
+        '''
+        checkboxes = [checkbox for t, checkbox in self.annotation_type_checkboxes()]
+        ticked_count = len([c for c in checkboxes if c.isChecked()])
+        for checkbox in checkboxes:
+            checkbox.setEnabled(not (checkbox.isChecked() and ticked_count == 1))
+
+    def populate_annotation_types(self):
+        '''
+        Restore the annotation type checkboxes, all ticked by default
+        '''
+        excluded = get_annotation_types_to_exclude()
+        if len(excluded) == len(ANNOTATION_TYPES):
+            excluded = set()
+        for annotation_type, checkbox in self.annotation_type_checkboxes():
+            checkbox.setChecked(annotation_type not in excluded)
+            checkbox.stateChanged.connect(self.annotation_type_toggled)
+        self.annotation_type_toggled()
+
     def restart_required(self, state):
         title = _('Restart required')
         msg = _('To apply changes, restart calibre.')
@@ -505,6 +548,10 @@ class ConfigWidget(QWidget, Logger):
 
     def save_settings(self):
         save_state(self)
+
+        # Save the annotation types to import
+        plugin_prefs.set('annotation_types_import',
+            [t for t, checkbox in self.annotation_type_checkboxes() if checkbox.isChecked()])
 
         # Save the annotation destination field
         ann_dest = unicode(self.cfg_annotations_destination_comboBox.currentText())
