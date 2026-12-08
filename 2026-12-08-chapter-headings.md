@@ -67,7 +67,13 @@ The field stays the only place where this is stored.
 
 New module `chapters.py`, called from `action.py:add_annotations_to_calibre()` on the merged result.
 
-**Book.** Take one format from the library: EPUB, KEPUB or AZW3, read with calibre's `polish` container and table of contents. Otherwise convert another format (MOBI first, PDF last) to a temporary EPUB. If there is no usable format, the file is DRM-protected, conversion fails or there is no table of contents, the reason is logged and the import continues: headings already stored are kept, and no new chapter is assigned. An error here must never stop the import.
+**Book.** Take one format from the library, in this order of preference:
+
+1. EPUB, KEPUB or AZW3, read with calibre's `polish` container and table of contents.
+2. MOBI, unpacked with calibre's MOBI reader, without conversion. If unpacking fails, convert it as below. To be confirmed on real files before relying on it.
+3. Any other format except PDF, converted to a temporary EPUB.
+
+PDF is never read or converted. If there is no usable format, the file is DRM-protected, reading or conversion fails or there is no table of contents, the reason is logged and the import continues: headings already stored are kept, and no new chapter is assigned. An error here must never stop the import.
 
 When the book is read, `toc` is replaced and **all** annotations of the book are matched again, older ones included.
 
@@ -82,7 +88,8 @@ When the book is read, `toc` is replaced and **all** annotations of the book are
 ### Limits
 
 - Estimated chapters can be wrong near a chapter boundary.
-- Conversion makes imports noticeably slower. PDF conversions will often have no table of contents.
+- Conversion makes imports noticeably slower.
+- A book available only as PDF gets no headings.
 - The plugin offers no way to remove the headings of a book once written.
 - The whole table of contents can be long compared with a few annotations.
 
@@ -91,6 +98,8 @@ When the book is read, `toc` is replaced and **all** annotations of the book are
 - Chapter names from the device: only Kobo provides them.
 - A table mapping each reader's location to the book: the values depend on the file on the device and on the reader's layout.
 - A global option in "Modify appearance": the choice is per book.
+- Converting every non-EPUB format, MOBI included: slower.
+- Converting PDF: not wanted.
 - Headings only for chapters that have annotations.
 - Removing headings, or placing new annotations by location only, when the box is unchecked.
 
@@ -106,7 +115,7 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
   - import with the box checked for a book with nested contents: every entry is there, with its style, and the annotations are in place;
   - import again with the box unchecked: headings are kept, nothing is duplicated, new annotations are placed;
   - check the box for a book that already had annotations without headings;
-  - try an AZW3-only book, a MOBI-only book and a book with no table of contents;
+  - try an AZW3-only book, a MOBI-only book, a PDF-only book and a book with no table of contents;
   - change the heading CSS and update existing annotations;
   - move annotations to another field.
 - For a book never imported with the box checked, the output is the same as before.
