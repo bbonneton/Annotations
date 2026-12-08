@@ -122,4 +122,4 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
 
 ## Status
 
-Draft, not yet agreed. No code written.
+Agreed on 2026-12-08, to be implemented on `feature/chapter-headings`. No code written.
