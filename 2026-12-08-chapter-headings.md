@@ -33,6 +33,7 @@ Up to three levels have their own style; deeper levels use the level 3 style.
 - The choice is passed on with each selected book (`BookStruct.chapters`). It has no effect on a book not selected for import.
 - "Preview" shows the annotations without headings: it does not read the book.
 - `help/import_annotations.html` describes the column and the button.
+- The "Chapters" checkboxes are centered in their cells (added 2026-12-17). The column is the last one and is stretched, so a checkbox against the left edge is far from the middle. An item delegate in `annotated_books.py`, set on this column only, draws the checkbox in the middle, keeps the row background and toggles it on a left click on it or with the space bar. The model does not change. Set aside: `TextAlignmentRole`, which aligns the text and not the checkbox; a `QCheckBox` widget in each cell, lost when the table is sorted or reset; centering the import checkboxes too, not requested.
 
 The book is read when its box is checked, **or when its field already has headings**. In the second case an unchecked box keeps the headings and still places the new annotations. An import never removes headings.
 
@@ -42,9 +43,10 @@ Re-rendering (appearance change, change of destination field) never reads the bo
 
 - Three rows, "Heading level 1", "2" and "3", in the elements table, after Timestamp, Text and Note. Their order is fixed: the move buttons do not apply to them, and other rows cannot move below them.
 - Saved `appearance_css` settings that lack these rows get the defaults:
-  - level 1: `font-size:120%; font-weight:bold; margin:0.5em 0;`
-  - level 2: `font-size:110%; font-weight:bold; margin:0.5em 0;`
-  - level 3: `font-weight:bold; font-style:italic; margin:0.5em 0;`
+  - level 1: `font-size:large; font-weight:bold; margin:0.5em 0; background-color:#87CEFA; color:black;`
+  - level 2: `font-weight:bold; margin:0.5em 0; background-color:#B7E2FC; color:black;`
+  - level 3: `font-weight:bold; font-style:italic; margin:0.5em 0; background-color:#E1F2FE; color:black;`
+- The default theme (agreed 2026-12-17) is blue, lighter at each level, with black text so that it stays readable in a dark theme. No percentage font sizes: the appearance preview seemed to ignore them. Settings already saved with heading rows keep their CSS; "Reset CSS to default" gives the theme.
 - The preview samples get a small table of contents, with one empty chapter.
 
 There is no option here to turn headings on or off.
@@ -114,6 +116,7 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
 - Built-in tests in `chapters.py` for matching and heading construction, runnable without calibre.
 - In calibre:
   - the "Chapters" column starts unchecked, and the new button checks and unchecks every box;
+  - the "Chapters" checkboxes are centered, stay so when the column is resized, toggle by click and space bar, and survive sorting;
   - import with the box checked for a book with nested contents: every entry is there, with its style, and the annotations are in place;
   - import again with the box unchecked: headings are kept, nothing is duplicated, new annotations are placed;
   - check the box for a book that already had annotations without headings;
@@ -125,5 +128,9 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
 ## Status
 
 Agreed on 2026-12-08. Implemented on `feature/chapter-headings`, commit 390d744, not pushed.
+
+Centering of the "Chapters" checkboxes: agreed on 2026-12-17, implemented on `feature/chapter-headings`, commit cd48b42, not pushed. Checked with calibre 9.20 by script, on the table alone: centered, click, double click, space bar, sorting. Not tried: the dialog in the calibre window.
+
+Blue default theme for the headings: agreed on 2026-12-17, not yet implemented.
 
 Checked with calibre 9.20 by script, on generated books: built-in tests; EPUB, KEPUB, AZW3, both MOBI kinds, FB2, PDF and no table of contents; import into Comments and a custom column; re-rendering; the new column, button and heading rows. Not tried: a real import from a device in the calibre window, books from other sources, DRM, moving to another field through the settings.
