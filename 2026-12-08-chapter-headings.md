@@ -124,6 +124,6 @@ Code branch `feature/chapter-headings`, from `upstream/v1.17.18`. New strings ar
 
 ## Status
 
-Agreed on 2026-12-08. Implemented on `feature/chapter-headings`, not yet committed.
+Agreed on 2026-12-08. Implemented on `feature/chapter-headings`, commit 390d744, not pushed.
 
 Checked with calibre 9.20 by script, on generated books: built-in tests; EPUB, KEPUB, AZW3, both MOBI kinds, FB2, PDF and no table of contents; import into Comments and a custom column; re-rendering; the new column, button and heading rows. Not tried: a real import from a device in the calibre window, books from other sources, DRM, moving to another field through the settings.
