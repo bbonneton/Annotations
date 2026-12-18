@@ -19,6 +19,7 @@ except ImportError as e:
 
 from calibre_plugins.annotations.reader_app_support import USBReader
 from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct,
+    UNSPECIFIED_COLOR,
     get_annotation_types_to_exclude)
 
 
@@ -96,6 +97,7 @@ class KoboFetchingApp(USBReader):
             # Optional items
             if 'annotation_id' in annotation:
                 ann_mi.annotation_id = annotation['annotation_id']
+            ann_mi.ann_type = kobo_annotation_type(annotation).capitalize()
             if 'highlight_color' in annotation:
                 ann_mi.highlight_color = annotation['highlight_color']
             if 'highlight_text' in annotation:
@@ -519,7 +521,7 @@ class KoboFetchingApp(USBReader):
                 self.active_annotations[annotation_id] = {
                     'annotation_id': annotation_id,
                     'book_id': int(book_id),
-                    'highlight_color': 'Gray',
+                    'highlight_color': UNSPECIFIED_COLOR,
                     'location': chapter_title,
                     'location_sort': "%08d" % (current_chapter  * 1000 + row['ChapterProgress'] * 100),
                     'last_modification': bookmark_timestamp,

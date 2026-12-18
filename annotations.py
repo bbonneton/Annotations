@@ -19,8 +19,14 @@ from xml.sax.saxutils import escape
 
 from calibre.devices.usbms.driver import debug_print
 from calibre.ebooks.BeautifulSoup import BeautifulSoup, Tag
-from calibre_plugins.annotations.common_utils import Logger
+from calibre_plugins.annotations.common_utils import (DEFAULT_HIGHLIGHT_COLOR,
+    Logger, UNSPECIFIED_COLOR)
 from calibre_plugins.annotations.config import plugin_prefs
+
+try:
+    load_translations()
+except NameError:
+    pass # load_translations() added in calibre 1.9
 
 COLOR_MAP = {
                   'Blue': {'bg': '#b1ccf3', 'fg': 'black'},
@@ -47,6 +53,7 @@ class Annotation(object):
     div_style = "margin-bottom:1em"
 
     all_fields = [
+                    'ann_type',
                     'description',
                     'genre',
                     'hash',
@@ -142,6 +149,13 @@ class Annotations(Annotation, Logger):
         # Additional CSS for timestamp color and bg to be formatted
         datetime_style = ("background-color:{0};color:{1};" + ts_style)
 
+        # Displayed names of the annotation types. The stored type is the key.
+        type_labels = {
+                       'Highlight': _('Highlight'),
+                       'Note': _('Note'),
+                       'Bookmark': _('Bookmark'),
+                      }
+
         # Order the elements according to stored preferences
         comments_body = ''
         for element in elements:
@@ -153,6 +167,7 @@ class Annotations(Annotation, Logger):
                 ts_css = '''<table cellpadding="0" width="100%" style="{ts_style}" color="{color}">
                                 <tr>
                                     <td class="location" style="text-align:left">{location}</td>
+                                    <td class="type" ann_type="{ann_type}" style="text-align:center">{type_label}</td>
                                     <td class="timestamp" uts="{unix_timestamp}" style="text-align:right">{friendly_timestamp}</td>
                                 </tr>
                             </table>'''
@@ -186,9 +201,17 @@ class Annotations(Annotation, Logger):
 #                         self._log_location("agn='%s'" % agn)
                         note += '<p class="note" style="{0}">{1}</p>'.format(note_style, agn)
 
+                ann_type = agroup.ann_type or ''
+                type_label = type_labels.get(ann_type, escape(ann_type))
+
                 try:
-                    dt_bgcolor = COLOR_MAP[agroup.highlightcolor]['bg']
-                    dt_fgcolor = COLOR_MAP[agroup.highlightcolor]['fg']
+                    if agroup.highlightcolor == UNSPECIFIED_COLOR:
+                        # The reader has no color: use the user's default color
+                        dt_bgcolor = plugin_prefs.get('appearance_default_color', DEFAULT_HIGHLIGHT_COLOR)
+                        dt_fgcolor = 'black'
+                    else:
+                        dt_bgcolor = COLOR_MAP[agroup.highlightcolor]['bg']
+                        dt_fgcolor = COLOR_MAP[agroup.highlightcolor]['fg']
                 except:
                     if agroup.highlightcolor is None:
                         msg = "No highlight color specified, using Default"
@@ -216,11 +239,13 @@ class Annotations(Annotation, Logger):
 #                     self._log_location("Used Tag(BeautifulSoup() to create tag: %s" % divTag)
 
                 content_args = {
+                            'ann_type': escape(ann_type),
                             'color': agroup.highlightcolor,
                             'friendly_timestamp': friendly_timestamp,
                             'location': location,
                             'note': note,
                             'text': text,
+                            'type_label': type_label,
                             'ts_style': datetime_style.format(dt_bgcolor, dt_fgcolor),
                             'unix_timestamp': agroup.timestamp,
                             }

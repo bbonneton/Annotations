@@ -157,12 +157,19 @@ class Struct(dict):
         return '\n'.join([" %s: %s" % (key, repr(self[key])) for key in sorted(self.keys())])
 
 
+# Highlight color reported by readers that have no color information.
+# It is drawn with the user's default highlight color.
+UNSPECIFIED_COLOR = 'Unspecified'
+DEFAULT_HIGHLIGHT_COLOR = '#d3d3d3'
+
+
 class AnnotationStruct(Struct):
     """
     Populate an empty annotation structure with fields for all possible values
     """
     def __init__(self):
         super(AnnotationStruct, self).__init__(
+            ann_type=None,
             annotation_id=None,
             book_id=None,
             epubcfi=None,

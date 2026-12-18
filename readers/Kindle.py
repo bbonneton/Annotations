@@ -16,6 +16,7 @@ from calibre.utils.date import parse_date
 
 from calibre_plugins.annotations.reader_app_support import USBReader
 from calibre_plugins.annotations.common_utils import (AnnotationStruct, BookStruct,
+    UNSPECIFIED_COLOR,
     get_annotation_types_to_exclude)
 
 KINDLE_FORMATS = [u'azw', u'azw1', u'azw3', u'kfx', u'mobi', u'pdf']
@@ -98,6 +99,7 @@ class KindleReaderApp(USBReader):
             # Optional items
             if 'annotation_id' in self.active_annotations[timestamp]:
                 ann_mi.annotation_id = self.active_annotations[timestamp]['annotation_id']
+            ann_mi.ann_type = self.active_annotations[timestamp]['kind'].capitalize()
             if 'highlight_color' in self.active_annotations[timestamp]:
                 ann_mi.highlight_color = self.active_annotations[timestamp]['highlight_color']
             if 'highlight_text' in self.active_annotations[timestamp]:
@@ -405,7 +407,7 @@ class KindleReaderApp(USBReader):
                 'annotation_id': timestamp,
                 'book_id': book_id,
                 'kind': anno.kind,
-                'highlight_color': 'Gray',
+                'highlight_color': UNSPECIFIED_COLOR,
                 'location': anno.begin if anno.begin is not None else 'Unknown',
                 'location_sort': "%06d" % anno.begin if anno.begin is not None else "000000"
                 }
@@ -522,7 +524,7 @@ class KindleReaderApp(USBReader):
                             self.active_annotations[timestamp] = {
                                 'annotation_id': timestamp,
                                 'book_id': book_id,
-                                'highlight_color': 'Gray',
+                                'highlight_color': UNSPECIFIED_COLOR,
                                 'location': location,
                                 'location_sort': location_sort
                                 }

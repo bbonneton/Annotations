@@ -11,7 +11,7 @@ from datetime import datetime
 from calibre.devices.usbms.driver import debug_print
 from calibre.ebooks.BeautifulSoup import NavigableString
 from calibre_plugins.annotations.annotations import Annotation, Annotations
-from calibre_plugins.annotations.common_utils import AnnotationStruct, Logger
+from calibre_plugins.annotations.common_utils import AnnotationStruct, Logger, UNSPECIFIED_COLOR
 from calibre_plugins.annotations.config import plugin_prefs
 
 class AnnotationsDB(Logger):
@@ -39,6 +39,7 @@ class AnnotationsDB(Logger):
          location_sort
          last_modification
          highlight_color
+         ann_type
         '''
         self.conn.execute('''
             INSERT OR REPLACE INTO {0}
@@ -50,8 +51,9 @@ class AnnotationsDB(Logger):
               location,
               location_sort,
               last_modification,
-              highlight_color)
-            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)'''.format(annotations_db),
+              highlight_color,
+              ann_type)
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'''.format(annotations_db),
               (annotation['book_id'],
               annotation['annotation_id'],
               annotation['epubcfi'],
@@ -60,7 +62,8 @@ class AnnotationsDB(Logger):
               annotation['location'],
               annotation['location_sort'],
               annotation['last_modification'],
-              annotation['highlight_color'])
+              annotation['highlight_color'],
+              annotation.get('ann_type'))
              )
 
     def add_to_books_db(self, books_db, book):
@@ -97,6 +100,7 @@ class AnnotationsDB(Logger):
     def add_to_transient_db(self, transient_db, annotation):
         '''
         Store a captured annotation in preparation for re-rendering
+            ann_type
             book_id
             genre
             hash
@@ -110,7 +114,8 @@ class AnnotationsDB(Logger):
         '''
         self.conn.execute('''
             INSERT OR REPLACE INTO {0}
-             (book_id,
+             (ann_type,
+              book_id,
               genre,
               hash,
               highlight_color,
@@ -120,8 +125,9 @@ class AnnotationsDB(Logger):
               last_modification,
               note_text,
               reader)
-            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'''.format(transient_db),
-             (annotation['book_id'],
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'''.format(transient_db),
+             (annotation.get('ann_type'),
+              annotation['book_id'],
               annotation['genre'],
               annotation['hash'],
               annotation['highlight_color'],
@@ -145,6 +151,7 @@ class AnnotationsDB(Logger):
             # Convert timestamp to float
             # Translation table: sqlite field:Annotation
             xl = {
+                  'ann_type': 'ann_type',
                   'last_modification': 'timestamp',
                   'highlight_color': 'highlightcolor',
                   'location': 'location',
@@ -189,6 +196,7 @@ class AnnotationsDB(Logger):
             # Convert timestamp to float
             # Translation table: sqlite field:Annotation
             xl = {
+                  'ann_type': 'ann_type',
                   'last_modification': 'timestamp',
                   'highlight_color': 'highlightcolor',
                   'note_text': 'note',
@@ -244,7 +252,13 @@ class AnnotationsDB(Logger):
             try:
                 this_ua.highlight_color = ua.find('table')['color']
             except:
-                this_ua.highlight_color = 'gray'
+                this_ua.highlight_color = UNSPECIFIED_COLOR
+
+            try:
+                # Stored annotations from before the type was added have no type
+                this_ua.ann_type = ua.find('td', 'type')['ann_type'] or None
+            except:
+                this_ua.ann_type = None
             
             try:
                 this_ua.reader = ua['reader']
@@ -321,7 +335,8 @@ class AnnotationsDB(Logger):
                 location TEXT,
                 location_sort TEXT,
                 last_modification TEXT,
-                highlight_color TEXT
+                highlight_color TEXT,
+                ann_type TEXT
                 );'''.format(cached_db))
 
     def create_books_table(self, cached_db):
@@ -352,6 +367,7 @@ class AnnotationsDB(Logger):
             DROP TABLE IF EXISTS {0};
             CREATE TABLE {0}
                 (
+                ann_type TEXT,
                 book_id TEXT,
                 genre TEXT,
                 hash TEXT,
@@ -397,6 +413,7 @@ class AnnotationsDB(Logger):
         Get annotations from annotations_db for book_id
         """
         annotations = self.get("""SELECT
+                                   ann_type,
                                    highlight_text,
                                    note_text,
                                    highlight_color,
@@ -470,6 +487,7 @@ class AnnotationsDB(Logger):
         '''
         self._log_location(book_id)
         annotations = self.get('''SELECT
+                                   ann_type,
                                    genre,
                                    hash,
                                    highlight_color,
@@ -562,6 +580,7 @@ class AnnotationsDB(Logger):
             # Convert timestamp to float
             # Translation table: sqlite field:Annotation
             xl = {
+                  'ann_type': 'ann_type',
                   'genre': 'genre',
                   'hash': 'hash',
                   'highlight_color': 'highlightcolor',
@@ -610,6 +629,7 @@ class AnnotationsDB(Logger):
             # Convert timestamp to float
             # Translation table: sqlite field:Annotation
             xl = {
+                  'ann_type': 'ann_type',
                   'genre': 'genre',
                   'hash': 'hash',
                   'highlight_color': 'highlightcolor',

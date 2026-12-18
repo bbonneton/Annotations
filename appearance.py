@@ -21,8 +21,8 @@ from calibre.devices.usbms.driver import debug_print
 try:
     from PyQt5 import QtCore
     from PyQt5 import QtWidgets as QtGui
-    from PyQt5.Qt import (Qt, QAbstractItemView, QCheckBox, QComboBox,
-                          QDialogButtonBox,
+    from PyQt5.Qt import (Qt, QAbstractItemView, QCheckBox, QColor, QColorDialog,
+                          QComboBox, QDialogButtonBox,
                           QFont, QGridLayout, QGroupBox,
                           QHBoxLayout, QIcon, QLabel, QLineEdit,
                           QPlainTextEdit, QSizePolicy,
@@ -31,8 +31,8 @@ try:
     from PyQt5.Qt import QTextEdit as QWebView # Renaming to keep backwards compatibility.
 except ImportError:
     from PyQt4 import QtCore, QtGui
-    from PyQt4.Qt import (Qt, QAbstractItemView, QCheckBox, QComboBox,
-                          QDialogButtonBox,
+    from PyQt4.Qt import (Qt, QAbstractItemView, QCheckBox, QColor, QColorDialog,
+                          QComboBox, QDialogButtonBox,
                           QFont, QGridLayout, QGroupBox,
                           QHBoxLayout, QIcon, QLabel, QLineEdit,
                           QPlainTextEdit, QSizePolicy,
@@ -69,7 +69,8 @@ except:
 from calibre.constants import islinux, isosx, iswindows
 from calibre.utils.config import JSONConfig
 
-from calibre_plugins.annotations.common_utils import (HelpView, SizePersistedDialog)
+from calibre_plugins.annotations.common_utils import (DEFAULT_HIGHLIGHT_COLOR,
+    HelpView, SizePersistedDialog, UNSPECIFIED_COLOR)
 
 try:
     debug_print("Annotations::appearance.py - loading translations")
@@ -189,6 +190,7 @@ class AnnotationElementsTable(QTableWidget):
                  'Curabitur sollicitudin euismod felis, vitae mollis magna vestibulum id.'],
         'note': [_('This is a note appended to the highlight.'),
                  _('And additional comments after a linebreak.')],
+        'ann_type': 'Highlight',
         'highlightcolor': 'Yellow',
         'timestamp': time.mktime(time.localtime()),
         'location': 'Chapter 4',
@@ -196,6 +198,7 @@ class AnnotationElementsTable(QTableWidget):
         }
     sample_ann_2 = {
         'text': ['Phasellus sit amet ipsum id velit commodo convallis. In dictum felis non tellus volutpat in tincidunt neque varius. Sed at mauris augue. Vestibulum ligula nunc, ullamcorper id suscipit sed, auctor quis erat. In hac habitasse platea dictumst. Aliquam sit amet nulla dolor, ut tempus libero. In hac habitasse platea dictumst. Etiam consectetur orci vel massa eleifend in vestibulum odio auctor. Praesent orci turpis, aliquet non eleifend sit amet, sollicitudin sit amet augue.'],
+        'ann_type': 'Highlight',
         'highlightcolor': 'Green',
         'timestamp': time.mktime(time.localtime()),
         'location': 'Chapter 12',
@@ -206,10 +209,20 @@ class AnnotationElementsTable(QTableWidget):
                  'Donec massa nulla, malesuada vitae volutpat quis, accumsan ut tellus.'],
         'note': [_('This is a note appended to the highlight.'),
                  _('And additional comments after a linebreak.')],
+        'ann_type': 'Note',
         'highlightcolor': 'Purple',
         'timestamp': time.mktime(time.localtime()),
         'location': 'Chapter 53',
         'location_sort': 2
+        }
+    # A reader with no color information: drawn with the default highlight color
+    sample_ann_4 = {
+        'text': ['Nulla facilisi. Etiam ac ligula in turpis sodales blandit.'],
+        'ann_type': 'Highlight',
+        'highlightcolor': UNSPECIFIED_COLOR,
+        'timestamp': time.mktime(time.localtime()),
+        'location': 'Chapter 60',
+        'location_sort': 3
         }
 
 
@@ -395,6 +408,7 @@ class AnnotationElementsTable(QTableWidget):
         pas.annotations.append(Annotation(self.sample_ann_1))
         pas.annotations.append(Annotation(self.sample_ann_2))
         pas.annotations.append(Annotation(self.sample_ann_3))
+        pas.annotations.append(Annotation(self.sample_ann_4))
         self.parent.wv.setHtml(pas.to_HTML())
 
     def resize_row_height(self, lines, row):
@@ -568,6 +582,25 @@ class AnnotationsAppearance(SizePersistedDialog):
         self.timestamp_fmt_help_tb.clicked.connect(self.show_help)
         self.options_gl.addWidget(self.timestamp_fmt_help_tb, current_row, 3)
 
+        current_row += 1
+
+        # Default highlight color
+        self.default_color_label = QLabel(_("Default highlight color:"))
+        self.options_gl.addWidget(self.default_color_label, current_row, 0)
+
+        self.default_color_tb = QToolButton(self)
+        self.default_color_tb.setToolTip(_("Color of the line above annotations from readers that give no color"))
+        self.default_color_tb.setMinimumWidth(100)
+        self.default_color_tb.clicked.connect(self.choose_default_color)
+        self.options_gl.addWidget(self.default_color_tb, current_row, 1)
+
+        self.default_color_reset_tb = QToolButton(self)
+        self.default_color_reset_tb.setToolTip(_("Reset to default"))
+        self.default_color_reset_tb.setIcon(QIcon(I('trash.png')))
+        self.default_color_reset_tb.clicked.connect(self.reset_default_color)
+        self.options_gl.addWidget(self.default_color_reset_tb, current_row, 2)
+        self.show_default_color(self.prefs.get('appearance_default_color', DEFAULT_HIGHLIGHT_COLOR))
+
         # Button box
         bb = QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept)
@@ -585,6 +618,24 @@ class AnnotationsAppearance(SizePersistedDialog):
         sizePolicy.setHeightForWidth(self.sizePolicy().hasHeightForWidth())
         self.setSizePolicy(sizePolicy)
         self.resize_dialog()
+
+    def choose_default_color(self):
+        current = QColor(self.prefs.get('appearance_default_color', DEFAULT_HIGHLIGHT_COLOR))
+        color = QColorDialog.getColor(current, self, _("Default highlight color"))
+        if color.isValid():
+            self.set_default_color(color.name())
+
+    def reset_default_color(self):
+        self.set_default_color(DEFAULT_HIGHLIGHT_COLOR)
+
+    def set_default_color(self, color):
+        self.prefs.set('appearance_default_color', color)
+        self.show_default_color(color)
+        self.elements_table.preview_css()
+
+    def show_default_color(self, color):
+        self.default_color_tb.setText(color)
+        self.default_color_tb.setStyleSheet("background-color:%s;color:black;" % color)
 
     def hr_checkbox_changed(self, state):
         self.prefs.set('appearance_hr_checkbox', state)
