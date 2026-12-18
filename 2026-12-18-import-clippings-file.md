@@ -52,4 +52,4 @@ Headless script with a temporary calibre config (see the headless-testing note):
 
 ## Status
 
-Draft, 2026-12-18. Not agreed; no code branch yet.
+Agreed on 2026-12-18. The two open points (unmatched books, re-imports) are settled during implementation. Not implemented; no code branch yet.
