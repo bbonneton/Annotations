@@ -131,6 +131,6 @@ Agreed on 2026-12-08. Implemented on `feature/chapter-headings`, commit 390d744,
 
 Centering of the "Chapters" checkboxes: agreed on 2026-12-17, implemented on `feature/chapter-headings`, commit cd48b42, not pushed. Checked with calibre 9.20 by script, on the table alone: centered, click, double click, space bar, sorting. Not tried: the dialog in the calibre window.
 
-Blue default theme for the headings: agreed on 2026-12-17, implemented on `feature/chapter-headings`, not yet committed. Checked with calibre 9.20 by script, in the appearance preview, with default settings.
+Blue default theme for the headings: agreed on 2026-12-17, implemented on `feature/chapter-headings`, commit 32f6678, not pushed. Checked with calibre 9.20 by script, in the appearance preview, with default settings.
 
 Checked with calibre 9.20 by script, on generated books: built-in tests; EPUB, KEPUB, AZW3, both MOBI kinds, FB2, PDF and no table of contents; import into Comments and a custom column; re-rendering; the new column, button and heading rows. Not tried: a real import from a device in the calibre window, books from other sources, DRM, moving to another field through the settings.
