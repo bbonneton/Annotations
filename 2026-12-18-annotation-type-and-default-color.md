@@ -41,7 +41,7 @@
 
 ### Scope
 
-Code branch `feature/type-and-default-color`, from `upstream/v1.17.18`. New strings wrapped in `_()`; translation files not regenerated. The two changes can go in separate commits.
+Code branch `feature/type-and-default-color`, stacked on `feature/annotation-types` (from `upstream/v1.17.18`): the type shown is taken from the `kind` of Kindle and Tolino entries and from `kobo_annotation_type()` for Kobo, which that branch adds. It can only be merged after it. New strings wrapped in `_()`; translation files not regenerated. The two changes can go in separate commits.
 
 ## Verification
 
