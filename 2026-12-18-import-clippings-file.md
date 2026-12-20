@@ -4,7 +4,7 @@
 
 - Kindle's `My Clippings.txt` and Tolino's `notes.txt` can only be read while the device is connected: `Kindle.py` and `Tolino.py` parse them during a fetch and keep only the entries whose title matches a book installed on the device.
 - A user who has the file but not the device (copied earlier, shared by someone, device lost or not recognised by calibre) cannot import it.
-- The existing import path (`import_annotations`, drop handler) requires exactly one book selected in the library and expects one book per import. A clippings file holds many books.
+- The existing import path (`import_annotations`) requires exactly one book selected in the library and expects one book per import. A clippings file holds many books.
 - `SUPPORTS_FILE_CHOOSER` exists in `ReaderApp` and `action.py` but no reader uses it.
 
 ## Design
@@ -27,7 +27,7 @@
 ### Entry points
 
 - Import submenu: items "Kindle My Clippings.txt…" and "Tolino notes.txt…" (generated from the exporting classes as today), each opening the file chooser, with a help text.
-- Drag and drop of a `.txt` onto the plugin icon: the drop handler is changed to read only the accepted extensions, to try the file-based readers by content (separator line and first-record shape), and to show "unable to import" once, after all classes failed, not per class. This part is the least tied to the rest and can be a separate commit.
+- Drag and drop is not changed: the drop handler stays as it is (it still needs a selected book and is not used for these files).
 
 ### Open points (to settle before coding)
 
@@ -47,8 +47,7 @@ Headless script with a temporary calibre config (see the headless-testing note):
 - import a `My Clippings.txt` covering books both in and out of the library: matched ones are pre-selected, others flagged;
 - import the same file twice: no duplicates in the field;
 - type exclusions are honoured; the type cell and default colour show as with a fetch;
-- a `notes.txt` from Tolino, and a file that is neither: clear message, once;
-- drop a `.txt` on the icon.
+- a `notes.txt` from Tolino, and a file that is neither: clear message, once.
 
 ## Status
 
