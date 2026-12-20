@@ -157,7 +157,7 @@ class ReaderApp(object):
 
     @staticmethod
     def generate_annotations_db_name(reader_app, device_name):
-        return ReaderApp.ANNOTATIONS_DB_TEMPLATE.format(re.sub(r'\\W', '_', reader_app), re.sub(r'\\W', '_', device_name))
+        return ReaderApp.ANNOTATIONS_DB_TEMPLATE.format(re.sub(r'\W', '_', reader_app), re.sub(r'\W', '_', device_name))
 
     @staticmethod
     def generate_books_db_name(reader_app, device_name):
