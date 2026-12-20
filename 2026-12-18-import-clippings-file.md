@@ -52,4 +52,11 @@ Headless script with a temporary calibre config (see the headless-testing note):
 
 ## Status
 
-Agreed on 2026-12-18. The two open points (unmatched books, re-imports) are settled during implementation. Not implemented; no code branch yet.
+Agreed on 2026-12-18. Implemented on `feature/import-clippings-file`, stacked on `feature/type-and-default-color` (it uses `UNSPECIFIED_COLOR` and the annotation-types exclusion), so it merges after it. Checked headless with generated files; not yet tried in calibre (menu, file dialog, import dialog).
+
+Differences from the design:
+
+- No change to `action.py` and no class flag: the existing import menu lists the new classes, and `import_annotations` still asks for a selected book, the fallback destination.
+- The shared code is `clippings_import.py` (plugin root); readers are `readers/KindleClippings.py` ("Kindle My Clippings") and `readers/TolinoNotes.py` ("Tolino notes").
+- Matching is done by the reader: a library book is matched, and imported without a prompt, when its title (ignoring case, spaces and punctuation) and its authors (as a set of words) both match. A title alone, or an unknown book, goes through the usual confirmation.
+- Re-imports: entries get the timestamp of their date, as with a device fetch, and the merge into the field is by timestamp. To confirm in calibre.
