@@ -345,22 +345,23 @@ class ImportAnnotationsFileDialog(QFileDialog):
         self.opts = parent.opts
         self.parent = parent
         self.rac = rac
-        self.setFileMode(QFileDialog.ExistingFile)
+        # Scoped enums: the unscoped names do not exist with Qt6
+        self.setFileMode(QFileDialog.FileMode.ExistingFile)
         self.setNameFilter(rac.import_file_name_filter)
-        self.setOption(QFileDialog.DontUseNativeDialog)
+        self.setOption(QFileDialog.Option.DontUseNativeDialog)
         self.setWindowIcon(self.opts.icon)
         self.setWindowTitle(rac.import_dialog_title)
 
         # Add help button:
         hbl = QHBoxLayout()
         layout = self.layout()
-        self.dialogButtonBox = QDialogButtonBox(QDialogButtonBox.Help)
+        self.dialogButtonBox = QDialogButtonBox(QDialogButtonBox.StandardButton.Help)
         self.dialogButtonBox.clicked.connect(self.help_clicked)
         hbl.addWidget(self.dialogButtonBox)
         layout.addLayout(hbl, layout.rowCount(), 0, 1, -1)
 
         # Show dialog and get selected files
-        self.exec_()
+        self.exec()
         self.files = self.selectedFiles()
 
     def help_clicked(self, button):
