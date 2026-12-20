@@ -4,7 +4,7 @@
 
 - Kindle's `My Clippings.txt` and Tolino's `notes.txt` can only be read while the device is connected: `Kindle.py` and `Tolino.py` parse them during a fetch and keep only the entries whose title matches a book installed on the device.
 - A user who has the file but not the device (copied earlier, shared by someone, device lost or not recognised by calibre) cannot import it.
-- The existing import path (`import_annotations`) requires exactly one book selected in the library and expects one book per import. A clippings file holds many books.
+- The existing import path (`import_annotations`) is built for one book per import (GoodReader). A clippings file holds many books, which must be matched to the library one by one.
 - `SUPPORTS_FILE_CHOOSER` exists in `ReaderApp` and `action.py` but no reader uses it.
 
 ## Design
@@ -18,7 +18,8 @@
 
 ### Importing
 
-- The clippings importers do not need a selected book. `import_annotations` skips `get_selected_book_mi` for classes with a class flag (`IMPORTS_MANY_BOOKS = True`) and launches the library scanner instead.
+- `import_annotations` is unchanged: it still asks for a selected book first (`get_selected_book_mi`). For a clippings file that book is only the fallback destination for entries that cannot be matched, as `SELECT_DESTINATION_MSG` already says; matched books go to their own library book. No new class flag is needed.
+- What happens when no single book is selected is a separate problem, see `2026-12-20-selection-required-actions.md`.
 - Entries are grouped by (title, author). Each group becomes one `BookStruct` in an `<app>_imported_books` table, with its annotations in `<app>_imported_annotations`, then `present_annotated_books(rac, source="imported")` shows the usual `AnnotatedBooksDialog`.
 - Matching against the library uses the existing `library_scanner.title_map` lookup (title, then author, as `action.py` does for uuid-less books). Matched books are pre-selected; unmatched ones appear in the dialog flagged, and the existing confirmation dialog handles incomplete matches.
 - Per entry: type from `anno.kind`, location from `anno.begin` (page when there is no location), timestamp from `anno.time` (file modification time if the date could not be parsed), colour `UNSPECIFIED_COLOR`. Entries of types the user excluded in the annotation-types setting are left out. Highlight and note of the same passage stay two entries, as when fetching from a device.
